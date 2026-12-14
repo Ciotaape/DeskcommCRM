@@ -81,6 +81,9 @@ CRONS="
 # Mensagens programadas da aba Grupos (uma vez ou todo dia, com variação).
 * * * * *|300|api/v1/cron/grupos-programadas
 * * * * *|120|api/v1/cron/grupos-abordagem-automatica
+# Vigia dos roteiros do Typebot: lead sem retorno vira aviso no WhatsApp,
+# lembrete para quem calou, e o número caído é religado.
+* * * * *|60|api/v1/cron/typebot-vigia
 */5 * * * *|60|api/v1/cron/webhook-log-retention
 # OAuth por contato dos servidores MCP do agente (migration 9095): revoga no
 # terceiro o acesso cuja conversa encerrou (ou cujo contato foi anonimizado).

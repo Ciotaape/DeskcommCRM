@@ -49,6 +49,7 @@ import { avisoDeEtapaHandler } from "@/lib/leads/aviso-de-etapa.handler";
 import { avisoAoDonoDaCarteira } from "@/lib/carteira/aviso-ao-dono";
 import { comandaDoGanhoHandler } from "@/lib/financeiro/comanda-do-ganho.handler";
 import { webPushInboundHandler } from "@/lib/notifications/push.handler";
+import { typebotRespostaHandler } from "@/lib/typebot/handler";
 import { avisoDePropostaNoWhatsAppHandler } from "@/lib/propostas/aviso-no-whatsapp.handler";
 import { aiHandoffFromSentimentHandler } from "@/workers/ai-handoff-from-sentiment.handler";
 import { aiResponseHandler } from "@/workers/ai-response-worker.handler";
@@ -103,6 +104,8 @@ const PULA: EventHandler[] = [
   pinoReintentoHandler,
   // Reenviar a mensagem que o canal mandou desacelerar é falar com o cliente.
   reenvioDesaceleradoHandler,
+  // A resposta do lead continua o roteiro do Typebot: sai mensagem.
+  typebotRespostaHandler,
 ];
 
 const PREFIXO_DE_TESTE = "teste-org-parada";

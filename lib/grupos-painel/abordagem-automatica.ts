@@ -25,6 +25,8 @@ import { enrollFollowupFlow } from "@/lib/followup/enroll";
 import { garantirLeadDaConversa } from "@/lib/leads/nascimento-do-lead";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { abordarPeloRoteiro } from "@/lib/typebot/abordagem";
+import { lerConfigDoTypebot } from "@/lib/typebot/conversa";
 import { abordar, pessoasParaAbordar, type PessoaParaAbordar } from "./abordagem";
 import { chaveDeTelefone } from "./telefone";
 
@@ -205,7 +207,11 @@ export async function rodadaDaOrg(
 ): Promise<ResultadoDaRodada> {
   const cfg = await lerConfig(admin, org);
   if (!cfg.ativo) return { acao: "desligado" };
-  if (!cfg.template_id || !cfg.fluxo_id || !cfg.ator_user_id) return { acao: "incompleto" };
+  // Com roteiro do Typebot ligado, a abertura e o questionário moram lá: não
+  // precisa de resposta rápida nem de fluxo de follow-up.
+  const tb = await lerConfigDoTypebot(admin, org);
+  const roteiro = tb.ativo && tb.roteiro_abordagem ? tb.roteiro_abordagem : null;
+  if (!cfg.ator_user_id || (!roteiro && (!cfg.template_id || !cfg.fluxo_id))) return { acao: "incompleto" };
 
   const hora = horaLocal(agora);
   if (hora < cfg.hora_inicio || hora >= cfg.hora_fim) return { acao: "fora_do_horario" };
@@ -220,6 +226,21 @@ export async function rodadaDaOrg(
   const pessoa = proximaPessoa(await pessoasParaAbordar(admin, org));
   if (!pessoa) return { acao: "ninguem" };
 
+  if (roteiro) {
+    try {
+      const r = await abordarPeloRoteiro(admin, org, { ...tb, ator_user_id: tb.ator_user_id ?? cfg.ator_user_id }, {
+        roteiro,
+        telefone: pessoa.telefone,
+        nome: pessoa.nome,
+        requestId,
+        agora,
+      });
+      return { acao: "abordou", telefone: pessoa.telefone, conversation_id: r.conversation_id, questionario: true };
+    } catch (err) {
+      return { acao: "falhou", telefone: pessoa.telefone, motivo: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
   try {
     const r = await abordar(admin, org, {
       userId: cfg.ator_user_id,
@@ -232,7 +253,7 @@ export async function rodadaDaOrg(
       contactId: r.contact_id,
       conversationId: r.conversation_id,
       nome: pessoa.nome,
-      fluxoId: cfg.fluxo_id,
+      fluxoId: cfg.fluxo_id!,
       requestId,
     });
     return { acao: "abordou", telefone: pessoa.telefone, conversation_id: r.conversation_id, questionario };
@@ -252,7 +273,7 @@ export async function rodadaDaOrg(
           organization_id: org,
           telefone_chave: chave,
           template_id: cfg.template_id,
-          abordado_por: cfg.ator_user_id,
+          abordado_por: cfg.ator_user_id!,
           abordado_em: agora.toISOString(),
         },
         { onConflict: "organization_id,telefone_chave" },

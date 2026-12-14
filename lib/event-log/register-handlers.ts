@@ -32,6 +32,7 @@ import { conversaoDeCliqueMetaHandler } from "@/lib/conversoes/clique-meta.handl
 import { conversaoDeVendaHandler } from "@/lib/conversoes/envio.handler";
 import { avisoDeEtapaHandler } from "@/lib/leads/aviso-de-etapa.handler";
 import { avisoAoDonoDaCarteira } from "@/lib/carteira/aviso-ao-dono";
+import { typebotRespostaHandler } from "@/lib/typebot/handler";
 import { comandaDoGanhoHandler } from "@/lib/financeiro/comanda-do-ganho.handler";
 import { avisoDeCasoAoSuporteHandler } from "@/lib/escalacao/aviso-ao-suporte.handler";
 import { avisoDeHandoffHandler } from "@/lib/escalacao/aviso-de-handoff.handler";
@@ -94,6 +95,8 @@ export function ensureHandlersRegistered(): void {
   registerHandler(mediaDeriveHandler);
   // Os consumidores dos canais (ex.: o pino que entrou sem coordenadas).
   for (const consumidor of CONSUMIDORES_DOS_CANAIS) registerHandler(consumidor);
+  // Roteiros do Typebot: a resposta do lead continua o roteiro (sai mensagem).
+  registerHandler(typebotRespostaHandler);
   registerHandler(webPushInboundHandler);
   // A cobrança do revendedor: relê o provedor (rede de terceiro) e só então
   // escreve. Consome um evento só dela, então a posição não atrasa ninguém.
