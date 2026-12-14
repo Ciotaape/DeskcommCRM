@@ -40,6 +40,7 @@ export const AUDIT_ACTIONS = [
   "grupos_painel.abordagem_automatica",
   "typebot.evento_do_roteiro",
   "typebot.vigia",
+  "typebot.roteiro_iniciado",
   "grupos_painel.abordagem_automatica_configurada",
   "grupos_painel.programada_criada",
   "grupos_painel.programada_alterada",
