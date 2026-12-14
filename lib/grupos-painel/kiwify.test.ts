@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { codigoDoGrupo, dataDaKiwify, reaisParaCentavos, vendaDaPlanilha, vendaDoWebhook } from "./kiwify";
+import {
+  codigoDoGrupo,
+  contatoDoRastreio,
+  dataDaKiwify,
+  eventoDeTesteDaKiwify,
+  reaisParaCentavos,
+  statusQueFica,
+  vendaDaPlanilha,
+  vendaDoWebhook,
+} from "./kiwify";
 import { chaveDeTelefone } from "./telefone";
 
 describe("chaveDeTelefone", () => {
@@ -89,5 +98,63 @@ describe("vendaDoWebhook", () => {
   });
   it("sem id do pedido não é venda", () => {
     expect(vendaDoWebhook({ hello: "world" })).toBeNull();
+  });
+});
+
+describe("o que o webhook do afiliado traz", () => {
+  // O "Testar Webhook" da Kiwify, como chegou em produção em 14/12/2026 (recorte).
+  const teste = {
+    order_id: "953ab738-3da6-4adc-bcb2-725db5a10e0c",
+    order_status: "paid",
+    webhook_event_type: "order_approved",
+    Product: { product_name: "Example product" },
+    Customer: { full_name: "John Doe", email: "johndoe@example.com", mobile: "+84110127196" },
+    TrackingParameters: { src: null, sck: null },
+  };
+
+  it("reconhece o pedido fictício do botão de teste", () => {
+    expect(eventoDeTesteDaKiwify(teste)).toBe(true);
+    expect(eventoDeTesteDaKiwify({ ...teste, Customer: { email: "ana@gmail.com" } })).toBe(false);
+    // Venda de afiliado vem sem cliente: não é teste por falta de e-mail.
+    expect(eventoDeTesteDaKiwify({ ...teste, Customer: null })).toBe(false);
+  });
+
+  it("acha o contato que o CRM pôs no link", () => {
+    const comLink = { ...teste, TrackingParameters: { sck: "0F8A1B2C-1111-4222-8333-444455556666" } };
+    expect(contatoDoRastreio(comLink)).toBe("0f8a1b2c-1111-4222-8333-444455556666");
+    expect(contatoDoRastreio({ order: comLink })).toBe("0f8a1b2c-1111-4222-8333-444455556666");
+    expect(contatoDoRastreio(teste)).toBeNull();
+    expect(contatoDoRastreio({ ...teste, TrackingParameters: { sck: "instagram" } })).toBeNull();
+  });
+
+  it("lê o carrinho abandonado, que vem achatado", () => {
+    const v = vendaDoWebhook({
+      id: "cart-1",
+      status: "abandoned",
+      name: "Maria Lima",
+      email: "Maria@Email.com",
+      phone: "+5582991234567",
+      product_name: "Mapa dos Fornecedores",
+    });
+    expect(v?.status).toBe("pendente");
+    expect(v?.cliente_nome).toBe("Maria Lima");
+    expect(v?.cliente_email).toBe("maria@email.com");
+    expect(v?.telefone_chave).toBe("558291234567");
+    expect(v?.produto).toBe("Mapa dos Fornecedores");
+  });
+});
+
+describe("statusQueFica", () => {
+  it("a venda só anda para a frente", () => {
+    expect(statusQueFica("paga", "pendente")).toBe("paga");
+    expect(statusQueFica("pendente", "paga")).toBe("paga");
+    expect(statusQueFica("recusada", "paga")).toBe("paga");
+    expect(statusQueFica("paga", "reembolsada")).toBe("reembolsada");
+    expect(statusQueFica("reembolsada", "paga")).toBe("reembolsada");
+    expect(statusQueFica("chargeback", "reembolsada")).toBe("chargeback");
+  });
+  it("sem venda gravada vale o que chegou", () => {
+    expect(statusQueFica(null, "pendente")).toBe("pendente");
+    expect(statusQueFica(undefined, "paga")).toBe("paga");
   });
 });

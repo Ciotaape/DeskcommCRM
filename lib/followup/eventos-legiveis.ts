@@ -644,6 +644,14 @@ export function descreveEvento(
         detalhe: "o toque era da etapa que armou este fluxo, e o card saiu dela",
         ...motor,
       };
+    // A venda paga chegou da Kiwify (`lib/grupos-painel/compra.ts`): quem já
+    // comprou não recebe mais pergunta, lembrete nem link.
+    case "cancelled_by_purchase":
+      return {
+        titulo: "Cancelado porque a pessoa comprou",
+        detalhe: "a venda paga chegou da Kiwify e o follow-up de venda parou",
+        ...motor,
+      };
     default:
       return { titulo: "Passo registrado pelo motor", detalhe: `código: ${evento.event_type}`, ...motor };
   }
